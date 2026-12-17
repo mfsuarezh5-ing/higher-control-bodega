@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>HGR Higher · Bodega – Entradas y salidas</title>
+<style>
+  :root{
+    --bg:#0b0b0b; --card:#161616; --card2:#1f1f1f; --line:#2b2b2b;
+    --txt:#f2f2f2; --muted:#9a9a9a; --yel:#f5c400; --red:#e0251b; --green:#2ecc71;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px}
+  .app{max-width:920px;margin:0 auto;padding:16px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  header img{height:38px;display:block}
+  h1{font-size:19px;margin:8px 0 0}
+  .estado{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;justify-content:flex-end}
+  .dot{width:8px;height:8px;border-radius:50%;background:#666}
+  .dot.ok{background:var(--green)} .dot.err{background:var(--red)}
+  .btn-icon{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 11px;cursor:pointer;font-size:15px}
+  nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px;position:sticky;top:6px;z-index:5}
+  nav.tabs button{background:none;border:0;color:var(--txt);padding:10px 4px;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px}
+  nav.tabs button.on{background:var(--yel);color:#111}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--txt);text-transform:uppercase;letter-spacing:.6px;border-bottom:2px solid var(--red);padding-bottom:7px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .g3{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+  .full{grid-column:1/-1}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  label b{color:var(--red)}
+  input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;font-size:15px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--yel);border-color:transparent}
+  input[readonly]{opacity:.7}
+  textarea{min-height:60px;resize:vertical}
+  .item{display:grid;grid-template-columns:28px 120px 1fr 110px 90px 38px;gap:8px;margin-bottom:8px;align-items:center}
+  .item .n{color:var(--muted);font-weight:700;text-align:center}
+  .item .o{grid-column:2/6}
+  .item button{background:var(--card2);border:1px solid var(--line);color:var(--red);border-radius:10px;cursor:pointer;font-size:18px;height:44px}
+  .item + .item{border-top:1px solid var(--line);padding-top:8px}
+  .cab-items{display:grid;grid-template-columns:28px 120px 1fr 110px 90px 38px;gap:8px;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+  .add{background:none;border:1px dashed var(--line);color:var(--yel);width:100%;padding:10px;border-radius:10px;cursor:pointer;font-weight:600;margin-top:4px}
+  .primary{background:var(--yel);color:#111;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:16px;width:100%;cursor:pointer}
+  .primary.red{background:var(--red);color:#fff}
+  .primary:disabled{opacity:.5;cursor:wait}
+  .secondary{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;width:100%;cursor:pointer}
+  .row{display:flex;gap:10px} .row>*{flex:1}
+  .hidden{display:none!important}
+  .mov{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);margin-bottom:8px;cursor:pointer}
+  .mov:hover{border-color:#555}
+  .mov .t{font-weight:700}
+  .mov .s{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .pill{font-size:11px;padding:2px 7px;border-radius:6px;font-weight:700;margin-left:6px}
+  .pill.sal{background:rgba(224,37,27,.15);color:#ff6b66} .pill.ent{background:rgba(46,204,113,.15);color:var(--green)}
+  .q{font-weight:800;font-size:15px;white-space:nowrap;text-align:right} .q.sal{color:#ff6b66} .q.ent{color:var(--green)}
+  .q small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+  .vacio{color:var(--muted);text-align:center;padding:24px 0}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal .card{max-width:440px;width:100%;max-height:92vh;overflow:auto}
+  .big{font-size:30px;font-weight:900;color:var(--yel);text-align:center;margin:6px 0}
+  .center{text-align:center}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:30;max-width:90%}
+  .toast.err{border-color:var(--red);color:#ff8a86}
+  .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .resumen div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .resumen b{display:block;font-size:20px}
+  .resumen span{font-size:11px;color:var(--muted)}
+  .nota{color:var(--muted);font-size:13px;line-height:1.5}
+  @media (max-width:640px){
+    .grid,.g3{grid-template-columns:1fr}
+    .cab-items{display:none}
+    .item{grid-template-columns:1fr 1fr 38px}
+    .item .n{display:none}
+    .item .d{grid-column:1/3;grid-row:1}
+    .item button{grid-column:3;grid-row:1}
+    .item .o{grid-column:1/-1}
+    nav.tabs button{font-size:12.5px}
+  }
+
+  /* ===== Formato imprimible HGR-BOD-F01 ===== */
+  #print{display:none;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:11px}
+  #print .banda{display:flex;align-items:center;background:#111;color:#fff;padding:12px 16px;border-bottom:4px solid #e0251b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .banda img{height:48px;margin-right:16px}
+  #print .banda .tt{flex:1;text-align:center}
+  #print .banda .tt b{display:block;font-size:17px}
+  #print .banda .tt span{color:#e0251b;font-weight:700;font-size:14px}
+  #print .banda .cod{border-left:1px solid #555;padding-left:12px;font-size:10px;line-height:1.6}
+  #print .banda .cod i{font-style:normal;color:#aaa;display:inline-block;width:52px}
+  #print h4{font-size:12px;margin:14px 0 6px;padding-bottom:4px;border-bottom:2px solid #e0251b;text-transform:uppercase}
+  #print table{width:100%;border-collapse:collapse}
+  #print td,#print th{border:1px solid #bbb;padding:6px 7px;text-align:left;vertical-align:middle}
+  #print .datos td.l{background:#f1f1f1;font-weight:700;width:18%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .det th{background:#111;color:#fff;text-align:center;font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .det td{height:24px}
+  #print .det td.num{background:#f1f1f1;color:#888;text-align:center;width:30px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print td.c{text-align:center} #print td.r{text-align:right;white-space:nowrap}
+  #print .chk{display:inline-block;width:13px;height:13px;border:1.5px solid #111;margin:0 5px -2px 0;text-align:center;line-height:11px;font-weight:900;font-size:11px}
+  #print .obs{border:1px solid #bbb;min-height:44px;padding:7px}
+  #print .firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
+  #print .firmas div{border-top:1.5px solid #111;padding-top:5px;font-size:10px}
+  #print .firmas b{display:block;text-align:center;font-size:11px;margin-bottom:4px}
+  #print .firmas span{color:#444}
+  #print .pie{margin-top:16px;font-size:9px;color:#777;text-align:center}
+  #print .comp td,#print .comp th{padding:4px 5px;font-size:9.5px}
+  #print .comp th{background:#111;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @media print{
+    @page{size:letter;margin:10mm}
+    html,body{background:#fff!important}
+    .app,.modal,.toast{display:none!important}
+    #print{display:block}
+  }
+</style>
+<style id="print-page"></style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <img id="logo-app" alt="HGR Higher">
+      <h1 id="titulo">Salida de material – Bodega</h1>
+    </div>
+    <div style="text-align:right">
+      <button class="btn-icon" onclick="abrirAjustes()" title="Ajustes">⚙</button>
+      <div class="estado" style="margin-top:6px"><i class="dot" id="dot"></i><span id="estadoTxt">Sin conectar</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="salida" class="on">↗ Salida</button>
+    <button data-tab="entrada">↘ Entrada</button>
+    <button data-tab="historial">🕘 Historial</button>
+    <button data-tab="compilado">🖨 Compilado</button>
+  </nav>
+
+  <!-- ===== SALIDA ===== -->
+  <section id="tab-salida">
+    <div class="card">
+      <h2>1. Datos del movimiento</h2>
+      <div class="grid">
+        <div><label>Recibido por (nombre) <b>*</b></label><input id="s-recibe" list="dl-personas" autocomplete="off" placeholder="Quién se lleva el material"></div>
+        <div><label>C.C. de quien recibe</label><input id="s-ccr" inputmode="numeric" placeholder="Opcional"></div>
+        <div><label>Área / Destino <b>*</b></label><select id="s-destino"></select></div>
+        <div><label>Doc. soporte N° (OT, orden, pedido)</label><input id="s-doc" placeholder="Ej: OT R453"></div>
+        <div class="full hidden" id="s-destino-otro-box"><label>¿Cuál área? <b>*</b></label><input id="s-destino-otro"></div>
+        <div><label>Motivo / para qué <b>*</b></label><select id="s-motivo"></select></div>
+        <div><label>Proveedor / Origen</label><input id="s-origen" value="Bodega"></div>
+        <div class="full hidden" id="s-motivo-otro-box"><label>Describa el motivo <b>*</b></label><input id="s-motivo-otro" placeholder="Ej: Botín Urban Flex negro, talla 40, reposición"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2. Detalle del material</h2>
+      <div class="cab-items"><span>N°</span><span>Código / Ref.</span><span>Descripción del material *</span><span>Unidad</span><span>Cantidad *</span><span></span></div>
+      <div id="s-items"></div>
+      <button class="add" onclick="agregarItem('s-items')">+ Agregar otro material</button>
+    </div>
+    <div class="card">
+      <h2>3. Observaciones</h2>
+      <textarea id="s-obs" placeholder="Opcional"></textarea>
+    </div>
+    <div class="card">
+      <h2>4. Firmas</h2>
+      <div class="grid">
+        <div><label>Entregado por (bodega)</label><input id="s-entrega" list="dl-personas" autocomplete="off"></div>
+        <div><label>C.C. de quien entrega</label><input id="s-cce" inputmode="numeric"></div>
+      </div>
+    </div>
+    <button class="primary red" id="btn-salida" onclick="enviar('salida')">Registrar salida</button>
+  </section>
+
+  <!-- ===== ENTRADA ===== -->
+  <section id="tab-entrada" class="hidden">
+    <div class="card">
+      <h2>1. Datos del movimiento</h2>
+      <div class="grid">
+        <div><label>Proveedor / Origen <b>*</b></label><input id="e-origen" autocomplete="off" placeholder="Proveedor o sección que devuelve"></div>
+        <div><label>Doc. soporte N° (remisión / factura)</label><input id="e-doc"></div>
+        <div><label>Motivo <b>*</b></label><select id="e-motivo"></select></div>
+        <div><label>Área / Destino <b>*</b></label><input id="e-destino" value="Bodega"></div>
+        <div class="full hidden" id="e-motivo-otro-box"><label>Describa el motivo <b>*</b></label><input id="e-motivo-otro"></div>
+        <div class="full"><label>Estado de la mercancía</label><select id="e-estado"><option>Conforme</option><option>Con novedad</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2. Detalle del material</h2>
+      <div class="cab-items"><span>N°</span><span>Código / Ref.</span><span>Descripción del material *</span><span>Unidad</span><span>Cantidad *</span><span></span></div>
+      <div id="e-items"></div>
+      <button class="add" onclick="agregarItem('e-items')">+ Agregar otro material</button>
+    </div>
+    <div class="card">
+      <h2>3. Observaciones</h2>
+      <textarea id="e-obs" placeholder="Faltantes, daños, diferencias con la remisión…"></textarea>
+    </div>
+    <div class="card">
+      <h2>4. Firmas</h2>
+      <div class="grid">
+        <div><label>Entregado por (proveedor / transportador)</label><input id="e-entrega" autocomplete="off"></div>
+        <div><label>C.C. de quien entrega</label><input id="e-cce" inputmode="numeric"></div>
+        <div><label>Recibido por (bodega) <b>*</b></label><input id="e-recibe" list="dl-personas" autocomplete="off"></div>
+        <div><label>C.C. de quien recibe</label><input id="e-ccr" inputmode="numeric"></div>
+      </div>
+    </div>
+    <button class="primary" id="btn-entrada" onclick="enviar('entrada')">Registrar entrada</button>
+  </section>
+
+  <!-- ===== HISTORIAL ===== -->
+  <section id="tab-historial" class="hidden">
+    <div class="card">
+      <div class="grid">
+        <div><label>Desde</label><input type="date" id="h-desde"></div>
+        <div><label>Hasta</label><input type="date" id="h-hasta"></div>
+        <div><label>Tipo</label><select id="h-tipo"><option value="ambos">Entradas y salidas</option><option value="salidas">Solo salidas</option><option value="entradas">Solo entradas</option></select></div>
+        <div><label>Buscar</label><input id="h-buscar" placeholder="Persona, material, OT, consecutivo…" oninput="pintarHistorial()"></div>
+      </div>
+      <div style="margin-top:12px"><button class="secondary" onclick="cargarHistorial()">Consultar</button></div>
+    </div>
+    <div class="resumen" id="h-resumen"></div>
+    <div id="h-lista"><div class="vacio">Elija las fechas y presione Consultar. Toque un movimiento para reimprimir su formato.</div></div>
+  </section>
+
+  <!-- ===== COMPILADO ===== -->
+  <section id="tab-compilado" class="hidden">
+    <div class="card">
+      <h2>Compilado para imprimir o guardar en PDF</h2>
+      <div class="grid">
+        <div><label>Desde</label><input type="date" id="c-desde"></div>
+        <div><label>Hasta</label><input type="date" id="c-hasta"></div>
+        <div class="full"><label>Incluir</label><select id="c-tipo"><option value="ambos">Entradas y salidas</option><option value="salidas">Solo salidas</option><option value="entradas">Solo entradas</option></select></div>
+      </div>
+      <p class="nota">Trae cada movimiento del periodo (quién sacó o entregó, qué, cuánto, a qué hora, para qué y con qué documento), el total por material y por persona, y espacio para firmas. En la ventana de impresión elija «Guardar como PDF».</p>
+      <div class="row">
+        <button class="secondary" onclick="hoyCompilado()">Cierre de hoy</button>
+        <button class="primary" id="btn-compilado" onclick="generarCompilado()">Generar compilado</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Ajustes -->
+<div class="modal hidden" id="m-ajustes">
+  <div class="card">
+    <h2>Ajustes</h2>
+    <label>URL de Google Apps Script (termina en /exec)</label>
+    <input id="a-url" placeholder="https://script.google.com/macros/s/…/exec">
+    <div style="height:10px"></div>
+    <label>Clave de acceso</label><input id="a-clave" type="password" autocomplete="off">
+    <div style="height:10px"></div>
+    <label>Su nombre (bodega)</label><input id="a-nombre" placeholder="Ej: Manuel Suárez">
+    <div style="height:10px"></div>
+    <label>Su C.C. (opcional, sale en las firmas)</label><input id="a-cc" inputmode="numeric">
+    <div style="height:14px"></div>
+    <div class="row"><button class="secondary" onclick="cerrar('m-ajustes')">Cancelar</button><button class="primary" onclick="guardarAjustes()">Guardar</button></div>
+  </div>
+</div>
+
+<!-- Confirmación -->
+<div class="modal hidden" id="m-ok">
+  <div class="card center">
+    <div style="font-size:40px">✅</div>
+    <div id="ok-tipo" style="color:var(--muted)"></div>
+    <div class="big" id="ok-num"></div>
+    <div id="ok-fecha" style="color:var(--muted);margin-bottom:16px"></div>
+    <div class="row"><button class="secondary" onclick="cerrar('m-ok')">Listo</button><button class="primary" onclick="imprimirFormato(ultimo)">🖨 Imprimir formato</button></div>
+  </div>
+</div>
+
+<datalist id="dl-personas"></datalist>
+<datalist id="dl-materiales"></datalist>
+<datalist id="dl-codigos"></datalist>
+<datalist id="dl-unidades">
+  <option>Unidades</option><option>Pares</option><option>Metros</option><option>Conos</option>
+  <option>Kg</option><option>Gramos</option><option>Litros</option><option>Galones</option><option>Rollos</option>
+  <option>Láminas</option><option>Pliegos</option><option>Pies²</option><option>Cajas</option><option>Paquetes</option>
+</datalist>
+
+<div id="print"></div>
+
+<script src="logo.js"></script>
+<script>
+/* Para que todos los equipos queden conectados sin configurar nada, pegue aquí la URL /exec: */
+const URL_FIJA = '';
+document.getElementById('logo-app').src = LOGO;
+{ const l = document.createElement('link'); l.rel = 'icon'; l.href = LOGO; document.head.appendChild(l); }
+
+const FORMATO = { codigo:'HGR-BOD-F01', version:'01', emision:'10/11/2026' };
+const AREAS = ['Programación','Troquelado','Alistamiento','Costura','Maquila','Montaje','Terminado','Almacén','Administración','Otra'];
+const MOTIVOS_S = ['Producción (OT)','Reproceso','Muestra / desarrollo','Reposición por daño','Mantenimiento','Préstamo','Otro'];
+const MOTIVOS_E = ['Compra','Devolución de planta','Devolución de maquila','Traslado','Ajuste de inventario','Otro'];
+
+const mem = {};
+const store = {
+  get(k){ try{ return localStorage.getItem('hgr_bod_'+k) || ''; }catch(e){ return mem[k]||''; } },
+  set(k,v){ try{ localStorage.setItem('hgr_bod_'+k, v); }catch(e){ mem[k]=v; } }
+};
+let catalogo = { materiales: [], personas: [] };
+let historial = { salidas: [], entradas: [] };
+let ultimo = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoy = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const fechaCo = f => { if(!f) return ''; const [y,m,d] = f.split('-'); return d+'/'+m+'/'+y; };
+const urlApi = () => URL_FIJA || store.get('url');
+const opciones = (arr, ph) => `<option value="">${ph}</option>` + arr.map(a=>`<option>${esc(a)}</option>`).join('');
+
+function toast(msg, err){
+  const t = document.createElement('div'); t.className = 'toast'+(err?' err':''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), err?5000:2800);
+}
+function estado(ok, txt){ $('dot').className = 'dot '+(ok===true?'ok':ok===false?'err':''); $('estadoTxt').textContent = txt; }
+
+async function api(datos){
+  const url = urlApi();
+  if(!url){ abrirAjustes(); throw new Error('Configure primero la URL de Google Apps Script (⚙)'); }
+  let r;
+  try{
+    r = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(Object.assign({ clave: store.get('clave') }, datos)) });
+  }catch(e){ throw new Error('No hay conexión con la base de datos. Revise internet y la URL.'); }
+  const j = await r.json().catch(()=>({ ok:false, error:'Respuesta inválida. ¿La URL termina en /exec?' }));
+  if(!j.ok) throw new Error(j.error || 'Error del servidor');
+  return j;
+}
+
+/* ===== Pestañas ===== */
+const TITULOS = { salida:'Salida de material – Bodega', entrada:'Entrada de material – Bodega', historial:'Historial de movimientos', compilado:'Compilado / cierre del día' };
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  Object.keys(TITULOS).forEach(t => $('tab-'+t).classList.toggle('hidden', t!==b.dataset.tab));
+  $('titulo').textContent = TITULOS[b.dataset.tab];
+});
+
+/* ===== Ítems ===== */
+function numerar(cont){ [...$(cont).children].forEach((d,i)=>d.querySelector('.n').textContent = i+1); }
+function agregarItem(cont, silencioso){
+  const d = document.createElement('div'); d.className = 'item';
+  d.innerHTML = `<span class="n"></span>
+    <input class="cod" list="dl-codigos" placeholder="Código / Ref." autocomplete="off">
+    <input class="d" list="dl-materiales" placeholder="Descripción del material" autocomplete="off">
+    <input class="u" list="dl-unidades" placeholder="Unidad">
+    <input class="c" type="number" min="0" step="any" inputmode="decimal" placeholder="Cant.">
+    <button title="Quitar" type="button">×</button>
+    <input class="o" placeholder="Observaciones de este material (opcional)">`;
+  d.querySelector('button').onclick = () => {
+    if($(cont).children.length>1){ d.remove(); numerar(cont); } else d.querySelectorAll('input').forEach(i=>i.value='');
+  };
+  const completar = (m) => {
+    if(!m) return;
+    if(!d.querySelector('.d').value) d.querySelector('.d').value = m.material;
+    if(!d.querySelector('.cod').value && m.codigo) d.querySelector('.cod').value = m.codigo;
+    if(!d.querySelector('.u').value && m.unidad) d.querySelector('.u').value = m.unidad;
+  };
+  d.querySelector('.d').addEventListener('change', e => completar(catalogo.materiales.find(x => x.material.toLowerCase() === e.target.value.trim().toLowerCase())));
+  d.querySelector('.cod').addEventListener('change', e => completar(catalogo.materiales.find(x => x.codigo && x.codigo.toLowerCase() === e.target.value.trim().toLowerCase())));
+  $(cont).appendChild(d); numerar(cont);
+  if(!silencioso) d.querySelector('.d').focus({preventScroll:true});
+}
+function leerItems(cont){
+  return [...$(cont).querySelectorAll('.item')].map(d => ({
+    codigo: d.querySelector('.cod').value.trim(), material: d.querySelector('.d').value.trim(),
+    unidad: d.querySelector('.u').value.trim(), cantidad: d.querySelector('.c').value, obs: d.querySelector('.o').value.trim()
+  })).filter(i => i.material || i.cantidad || i.codigo);
+}
+function validarItems(items){
+  if(!items.length) return 'Agregue al menos un material';
+  for(const i of items){
+    if(!i.material) return 'Falta la descripción de un material';
+    if(!(Number(i.cantidad) > 0)) return 'Revise la cantidad de: '+i.material;
+  }
+  return '';
+}
+function limpiarItems(cont){ $(cont).innerHTML=''; agregarItem(cont, true); }
+
+/* ===== Formularios ===== */
+$('s-destino').innerHTML = opciones(AREAS, 'Seleccione…');
+$('s-motivo').innerHTML = opciones(MOTIVOS_S, 'Seleccione…');
+$('e-motivo').innerHTML = opciones(MOTIVOS_E, 'Seleccione…'); $('e-motivo').value = 'Compra';
+const toggleOtro = (sel, box, valor) => $(sel).onchange = () => $(box).classList.toggle('hidden', $(sel).value!==valor);
+toggleOtro('s-destino','s-destino-otro-box','Otra');
+toggleOtro('s-motivo','s-motivo-otro-box','Otro');
+toggleOtro('e-motivo','e-motivo-otro-box','Otro');
+
+function persona(nombre){ return catalogo.personas.find(x => x.nombre.toLowerCase() === nombre.trim().toLowerCase()); }
+$('s-recibe').addEventListener('change', () => {
+  const p = persona($('s-recibe').value); if(!p) return;
+  if(p.cc && !$('s-ccr').value) $('s-ccr').value = p.cc;
+  if(p.area && !$('s-destino').value){
+    if(AREAS.includes(p.area)) $('s-destino').value = p.area;
+    else { $('s-destino').value = 'Otra'; $('s-destino-otro').value = p.area; $('s-destino-otro-box').classList.remove('hidden'); }
+  }
+});
+[['s-entrega','s-cce'],['e-recibe','e-ccr'],['e-entrega','e-cce']].forEach(([n,c]) =>
+  $(n).addEventListener('change', () => { const p = persona($(n).value); if(p && p.cc && !$(c).value) $(c).value = p.cc; }));
+
+function valoresPorDefecto(){
+  const yo = store.get('nombre'), cc = store.get('cc');
+  if(!$('s-entrega').value){ $('s-entrega').value = yo; $('s-cce').value = cc; }
+  if(!$('e-recibe').value){ $('e-recibe').value = yo; $('e-ccr').value = cc; }
+}
+
+async function enviar(tipo){
+  const S = tipo === 'salida', p = S ? 's' : 'e';
+  const items = leerItems(p+'-items');
+  let motivo = $(p+'-motivo').value;
+  if(motivo === 'Otro') motivo = $(p+'-motivo-otro').value.trim() ? 'Otro: '+$(p+'-motivo-otro').value.trim() : '';
+  let destino = S ? $('s-destino').value : $('e-destino').value.trim();
+  if(S && destino === 'Otra') destino = $('s-destino-otro').value.trim();
+  const d = {
+    accion: tipo, origen: $(p+'-origen').value.trim(), destino, documento: $(p+'-doc').value.trim(), motivo,
+    entrega: $(p+'-entrega').value.trim(), ccEntrega: $(p+'-cce').value.trim(),
+    recibe: $(p+'-recibe').value.trim(), ccRecibe: $(p+'-ccr').value.trim(),
+    estado: S ? '' : $('e-estado').value, observaciones: $(p+'-obs').value.trim(),
+    registro: store.get('nombre'), items
+  };
+  const err = !d.origen ? (S ? 'Falta el origen' : 'Escriba el proveedor u origen')
+    : (S && !d.recibe) ? 'Escriba quién recibe el material'
+    : !d.destino ? 'Indique el área / destino'
+    : !d.motivo ? 'Indique el motivo (para qué)'
+    : (!S && !d.recibe) ? 'Escriba quién recibe en bodega'
+    : (!S && d.estado==='Con novedad' && !d.observaciones) ? 'Describa la novedad en Observaciones'
+    : validarItems(items);
+  if(err) return toast(err, true);
+
+  const b = $('btn-'+tipo), txt = b.textContent; b.disabled = true; b.textContent = 'Registrando…';
+  try{
+    const r = await api(d);
+    ultimo = { movimiento: S ? 'SALIDA' : 'ENTRADA', numero:r.numero, fecha:r.fecha, hora:r.hora,
+      origen:d.origen, destino:d.destino, documento:d.documento, motivo:d.motivo, entrega:d.entrega, ccEntrega:d.ccEntrega,
+      recibe:d.recibe, ccRecibe:d.ccRecibe, estado:d.estado, observaciones:d.observaciones, items };
+    $('ok-tipo').textContent = (S ? 'Salida' : 'Entrada') + ' registrada';
+    $('ok-num').textContent = r.numero;
+    $('ok-fecha').textContent = fechaCo(r.fecha) + ' · ' + r.hora;
+    $('m-ok').classList.remove('hidden');
+    // limpiar
+    if(S){ ['s-recibe','s-ccr','s-doc','s-obs','s-motivo-otro','s-destino-otro'].forEach(i=>$(i).value='');
+      $('s-destino').value=''; $('s-motivo').value=''; $('s-origen').value='Bodega';
+      $('s-destino-otro-box').classList.add('hidden'); $('s-motivo-otro-box').classList.add('hidden'); }
+    else { ['e-origen','e-doc','e-obs','e-entrega','e-cce','e-motivo-otro'].forEach(i=>$(i).value='');
+      $('e-motivo').value='Compra'; $('e-destino').value='Bodega'; $('e-estado').value='Conforme';
+      $('e-motivo-otro-box').classList.add('hidden'); }
+    limpiarItems(p+'-items'); cargarCatalogos();
+  }catch(e){ toast(e.message, true); }
+  finally{ b.disabled = false; b.textContent = txt; }
+}
+
+/* ===== Historial ===== */
+function agrupar(filas){
+  const g = {};
+  filas.forEach(o => {
+    const k = o.Consecutivo;
+    if(!g[k]) g[k] = { movimiento:o.Movimiento, numero:k, fecha:o.Fecha, hora:o.Hora, origen:o['Proveedor / Origen'],
+      destino:o['Área / Destino'], documento:o['Doc. soporte'], motivo:o.Motivo, entrega:o['Entregado por'], ccEntrega:o['C.C. entrega'],
+      recibe:o['Recibido por'], ccRecibe:o['C.C. recibe'], estado:o.Estado, observaciones:o.Observaciones, registro:o['Registró'], items:[] };
+    g[k].items.push({ codigo:o['Código / Ref.'], material:o.Material, unidad:o.Unidad, cantidad:o.Cantidad, obs:o['Obs. ítem'] });
+  });
+  return Object.values(g);
+}
+let movsVisibles = [];
+async function cargarHistorial(){
+  $('h-lista').innerHTML = '<div class="vacio">Consultando…</div>';
+  try{
+    const r = await api({ accion:'consultar', desde:$('h-desde').value, hasta:$('h-hasta').value, tipo:$('h-tipo').value });
+    historial = { salidas: r.salidas||[], entradas: r.entradas||[] };
+    pintarHistorial();
+  }catch(e){ $('h-lista').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarHistorial(){
+  const q = $('h-buscar').value.trim().toLowerCase();
+  const movs = agrupar([...historial.salidas, ...historial.entradas])
+    .filter(m => !q || JSON.stringify(m).toLowerCase().includes(q))
+    .sort((a,b) => (b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+  movsVisibles = movs;
+  const sal = movs.filter(m=>m.movimiento==='SALIDA');
+  $('h-resumen').innerHTML = `<div><b>${sal.length}</b><span>salidas</span></div><div><b>${movs.length-sal.length}</b><span>entradas</span></div><div><b>${new Set(sal.map(m=>m.recibe)).size}</b><span>personas retiraron</span></div>`;
+  if(!movs.length){ $('h-lista').innerHTML = '<div class="vacio">No hay movimientos con esos filtros.</div>'; return; }
+  $('h-lista').innerHTML = movs.map((m,i) => {
+    const S = m.movimiento==='SALIDA';
+    const mats = m.items.map(it => `${esc(it.material)} <b>${esc(it.cantidad)}</b> ${esc(it.unidad)}`).join(' · ');
+    return `<div class="mov" onclick="imprimirFormato(movsVisibles[${i}])"><div>
+      <div class="t">${esc(m.numero)}<span class="pill ${S?'sal':'ent'}">${S?'Salida':'Entrada'}</span></div>
+      <div class="s">${mats}<br>
+      ${S ? `Recibió: <b>${esc(m.recibe)}</b> · ${esc(m.destino)}` : `Origen: <b>${esc(m.origen)}</b> · Recibió: ${esc(m.recibe)}`}
+      · ${esc(m.motivo)}${m.documento?' · Doc. '+esc(m.documento):''}${m.estado==='Con novedad'?' · ⚠ Con novedad':''}
+      ${m.observaciones?'<br>Obs: '+esc(m.observaciones):''}</div></div>
+      <div class="q ${S?'sal':'ent'}">${fechaCo(m.fecha)}<small>${esc(m.hora)}</small><small>🖨</small></div></div>`;
+  }).join('');
+}
+
+/* ===== Impresión ===== */
+function banda(t1, t2, pag){
+  return `<div class="banda"><img src="${LOGO}" alt="HGR Higher">
+    <div class="tt"><b>${t1}</b><span>${t2}</span></div>
+    <div class="cod"><i>Código</i><b>${FORMATO.codigo}</b><br><i>Versión</i><b>${FORMATO.version}</b><br><i>Emisión</i><b>${FORMATO.emision}</b><br><i>Página</i><b>${pag||'1 de 1'}</b></div></div>`;
+}
+function pie(){
+  const n = new Date();
+  return `<div class="pie">HIGHER SAS · Documento de control interno de bodega · Generado ${n.toLocaleDateString('es-CO')} ${n.toLocaleTimeString('es-CO')}</div>`;
+}
+function imprimir(html, horizontal){
+  $('print-page').textContent = horizontal ? '@media print{@page{size:letter landscape;margin:9mm}}' : '';
+  $('print').innerHTML = html;
+  const img = $('print').querySelector('img');
+  const go = () => setTimeout(() => window.print(), 100);
+  if(img && !img.complete){ img.onload = go; img.onerror = go; } else go();
+}
+function imprimirFormato(m){
+  if(!m) return;
+  const S = m.movimiento === 'SALIDA';
+  const chk = on => `<span class="chk">${on?'✕':''}</span>`;
+  const filas = Math.max(10, m.items.length);
+  let det = '';
+  for(let i=0;i<filas;i++){
+    const it = m.items[i] || {};
+    det += `<tr><td class="num">${i+1}</td><td>${esc(it.codigo)}</td><td>${esc(it.material)}</td><td class="c">${esc(it.unidad)}</td><td class="c">${esc(it.cantidad)}</td><td>${esc(it.obs)}</td></tr>`;
+  }
+  const obs = [m.observaciones, m.estado==='Con novedad' ? 'Mercancía recibida CON NOVEDAD.' : ''].filter(Boolean).join(' ');
+  const html = banda('FORMATO DE ENTRADA Y SALIDA', 'DE MATERIAL – BODEGA') +
+    `<h4>1. Datos del movimiento</h4>
+    <table class="datos">
+      <tr><td class="l">Movimiento</td><td><b>${chk(!S)}ENTRADA &nbsp; ${chk(S)}SALIDA</b></td><td class="l">Fecha</td><td><b>${fechaCo(m.fecha)}</b> &nbsp; ${esc(String(m.hora).slice(0,5))} h</td></tr>
+      <tr><td class="l">Consecutivo N°</td><td><b>${esc(m.numero)}</b></td><td class="l">Doc. soporte N°</td><td>${esc(m.documento)}</td></tr>
+      <tr><td class="l">Proveedor / Origen</td><td>${esc(m.origen)}</td><td class="l">Área / Destino</td><td>${esc(m.destino)}</td></tr>
+      <tr><td class="l">Motivo</td><td colspan="3">${esc(m.motivo)}</td></tr>
+    </table>
+    <h4>2. Detalle del material</h4>
+    <table class="det"><tr><th style="width:30px">N°</th><th style="width:15%">Código / Ref.</th><th>Descripción del material</th><th style="width:10%">Unidad</th><th style="width:10%">Cantidad</th><th style="width:22%">Observaciones</th></tr>${det}</table>
+    <h4>3. Observaciones</h4><div class="obs">${esc(obs)}</div>
+    <h4>4. Firmas</h4>
+    <div class="firmas">
+      <div><b>ENTREGADO POR</b><span>Nombre / C.C.:</span> ${esc(m.entrega)}${m.ccEntrega?' · '+esc(m.ccEntrega):''}</div>
+      <div><b>RECIBIDO POR</b><span>Nombre / C.C.:</span> ${esc(m.recibe)}${m.ccRecibe?' · '+esc(m.ccRecibe):''}</div>
+      <div><b>VO. BO. JEFE DE BODEGA</b><span>Nombre / C.C.:</span></div>
+    </div>` + pie();
+  imprimir(html, false);
+}
+
+function hoyCompilado(){ $('c-desde').value = hoy(); $('c-hasta').value = hoy(); generarCompilado(); }
+async function generarCompilado(){
+  const desde = $('c-desde').value, hasta = $('c-hasta').value, tipo = $('c-tipo').value;
+  if(!desde || !hasta) return toast('Elija las fechas', true);
+  const b = $('btn-compilado'); b.disabled = true; b.textContent = 'Generando…';
+  try{
+    const r = await api({ accion:'consultar', desde, hasta, tipo });
+    const orden = (a,b)=>(a.Fecha+a.Hora+a.Consecutivo).localeCompare(b.Fecha+b.Hora+b.Consecutivo);
+    const S = (r.salidas||[]).sort(orden), E = (r.entradas||[]).sort(orden);
+    const periodo = desde===hasta ? fechaCo(desde) : fechaCo(desde)+' al '+fechaCo(hasta);
+    const multi = desde!==hasta;
+    const n = arr => new Set(arr.map(o=>o.Consecutivo)).size;
+    let html = banda('COMPILADO DE ENTRADAS Y SALIDAS', 'DE MATERIAL – BODEGA · '+periodo, 'Compilado');
+    html += `<p style="margin:8px 0 0"><b>Periodo:</b> ${periodo} &nbsp;·&nbsp; <b>Salidas:</b> ${n(S)} &nbsp;·&nbsp; <b>Entradas:</b> ${n(E)}${store.get('nombre')?' &nbsp;·&nbsp; <b>Responsable de bodega:</b> '+esc(store.get('nombre')):''}</p>`;
+    const tablaMov = (arr, S) => `<table class="comp"><tr><th>Consec.</th>${multi?'<th>Fecha</th>':''}<th>Hora</th><th>Código</th><th>Material</th><th>Cant.</th><th>Und.</th>
+      ${S?'<th>Recibido por</th><th>Área / Destino</th>':'<th>Proveedor / Origen</th><th>Recibido por</th>'}<th>Motivo</th><th>Doc. soporte</th><th>Entregado por</th>${S?'':'<th>Estado</th>'}<th>Observaciones</th></tr>` +
+      arr.map(o=>`<tr><td>${esc(o.Consecutivo)}</td>${multi?'<td>'+fechaCo(o.Fecha)+'</td>':''}<td>${esc(o.Hora.slice(0,5))}</td><td>${esc(o['Código / Ref.'])}</td><td>${esc(o.Material)}</td><td class="r">${esc(o.Cantidad)}</td><td>${esc(o.Unidad)}</td>
+        ${S?`<td>${esc(o['Recibido por'])}</td><td>${esc(o['Área / Destino'])}</td>`:`<td>${esc(o['Proveedor / Origen'])}</td><td>${esc(o['Recibido por'])}</td>`}<td>${esc(o.Motivo)}</td><td>${esc(o['Doc. soporte'])}</td><td>${esc(o['Entregado por'])}</td>${S?'':'<td>'+esc(o.Estado)+'</td>'}<td>${esc([o['Obs. ítem'],o.Observaciones].filter(Boolean).join(' / '))}</td></tr>`).join('') + '</table>';
+    const totales = arr => {
+      const t = {};
+      arr.forEach(o => { const k = o['Código / Ref.']+'|'+o.Material+'|'+o.Unidad; t[k] = (t[k]||0) + Number(o.Cantidad||0); });
+      return `<table class="comp" style="width:60%"><tr><th>Código</th><th>Material</th><th>Total</th><th>Unidad</th></tr>` +
+        Object.keys(t).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1])).map(k=>{ const [c,m,u]=k.split('|'); return `<tr><td>${esc(c)}</td><td>${esc(m)}</td><td class="r">${+t[k].toFixed(3)}</td><td>${esc(u)}</td></tr>`; }).join('') + '</table>';
+    };
+    if(tipo!=='entradas'){
+      html += `<h4>Salidas de material</h4>` + (S.length ? tablaMov(S, true) : '<p>Sin salidas en el periodo.</p>');
+      if(S.length){
+        html += `<h4>Total salido por material</h4>` + totales(S);
+        const pp = {};
+        S.forEach(o => { const k = o['Recibido por']; pp[k] = pp[k] || { area:o['Área / Destino'], v:new Set() }; pp[k].v.add(o.Consecutivo); });
+        html += `<h4>Retiros por persona</h4><table class="comp" style="width:60%"><tr><th>Persona</th><th>Área</th><th>N° salidas</th></tr>` +
+          Object.keys(pp).sort().map(k=>`<tr><td>${esc(k)}</td><td>${esc(pp[k].area)}</td><td class="r">${pp[k].v.size}</td></tr>`).join('') + '</table>';
+      }
+    }
+    if(tipo!=='salidas'){
+      html += `<h4>Entradas de material</h4>` + (E.length ? tablaMov(E, false) + `<h4>Total ingresado por material</h4>` + totales(E) : '<p>Sin entradas en el periodo.</p>');
+    }
+    html += `<div class="firmas"><div><b>ELABORÓ – BODEGA</b><span>Nombre / C.C.:</span> ${esc(store.get('nombre'))}${store.get('cc')?' · '+esc(store.get('cc')):''}</div><div><b>REVISÓ</b><span>Nombre / C.C.:</span></div><div><b>VO. BO. JEFE DE BODEGA</b><span>Nombre / C.C.:</span></div></div>` + pie();
+    imprimir(html, true);
+  }catch(e){ toast(e.message, true); }
+  finally{ b.disabled = false; b.textContent = 'Generar compilado'; }
+}
+
+/* ===== Ajustes y arranque ===== */
+function abrirAjustes(){
+  $('a-url').value = urlApi(); $('a-url').disabled = !!URL_FIJA;
+  $('a-clave').value = store.get('clave'); $('a-nombre').value = store.get('nombre'); $('a-cc').value = store.get('cc');
+  $('m-ajustes').classList.remove('hidden');
+}
+function cerrar(id){ $(id).classList.add('hidden'); }
+async function guardarAjustes(){
+  if(!URL_FIJA) store.set('url', $('a-url').value.trim());
+  store.set('clave', $('a-clave').value); store.set('nombre', $('a-nombre').value.trim()); store.set('cc', $('a-cc').value.trim());
+  $('s-entrega').value = ''; $('e-recibe').value = ''; valoresPorDefecto();
+  cerrar('m-ajustes'); await cargarCatalogos();
+}
+async function cargarCatalogos(){
+  if(!urlApi()){ estado(null, 'Sin configurar'); return; }
+  try{
+    const r = await api({ accion:'catalogos' });
+    catalogo = r;
+    $('dl-materiales').innerHTML = r.materiales.map(m=>`<option value="${esc(m.material)}">${esc(m.codigo||'')}</option>`).join('');
+    $('dl-codigos').innerHTML = r.materiales.filter(m=>m.codigo).map(m=>`<option value="${esc(m.codigo)}">${esc(m.material)}</option>`).join('');
+    $('dl-personas').innerHTML = r.personas.map(p=>`<option value="${esc(p.nombre)}">${esc(p.area||'')}</option>`).join('');
+    estado(true, 'Conectado');
+  }catch(e){ estado(false, 'Sin conexión'); toast(e.message, true); }
+}
+
+['h-desde','h-hasta','c-desde','c-hasta'].forEach(i => $(i).value = hoy());
+agregarItem('s-items', true); agregarItem('e-items', true);
+valoresPorDefecto();
+if(!urlApi()) setTimeout(abrirAjustes, 300); else cargarCatalogos();
+</script>
+</body>
+</html>

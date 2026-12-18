@@ -97,7 +97,9 @@
   #print td.c{text-align:center} #print td.r{text-align:right;white-space:nowrap}
   #print .chk{display:inline-block;width:13px;height:13px;border:1.5px solid #111;margin:0 5px -2px 0;text-align:center;line-height:11px;font-weight:900;font-size:11px}
   #print .obs{border:1px solid #bbb;min-height:44px;padding:7px}
-  #print .firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
+  #print .firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:62px}
+  #print .firmas div{position:relative}
+  #print .firmas img{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-width:92%;max-height:56px;margin-bottom:-6px}
   #print .firmas div{border-top:1.5px solid #111;padding-top:5px;font-size:10px}
   #print .firmas b{display:block;text-align:center;font-size:11px;margin-bottom:4px}
   #print .firmas span{color:#444}
@@ -248,6 +250,12 @@
     <label>Su nombre (bodega)</label><input id="a-nombre" placeholder="Ej: Manuel Suárez">
     <div style="height:10px"></div>
     <label>Su C.C. (opcional, sale en las firmas)</label><input id="a-cc" inputmode="numeric">
+    <div style="height:10px"></div>
+    <label>Su firma (foto; se guarda solo en este equipo)</label><input id="a-firma" type="file" accept="image/*" onchange="cargarFirma(this)">
+    <div id="a-firma-box" class="hidden" style="margin-top:8px">
+      <img id="a-firma-img" alt="Firma" style="display:block;max-width:100%;max-height:90px;margin:0 auto 8px;background:#fff;border-radius:8px;padding:6px">
+      <div class="row"><button class="secondary" type="button" onclick="girarFirma()">Girar</button><button class="secondary" type="button" onclick="verFirma('')">Quitar</button></div>
+    </div>
     <div style="height:14px"></div>
     <div class="row"><button class="secondary" onclick="cerrar('m-ajustes')">Cancelar</button><button class="primary" onclick="guardarAjustes()">Guardar</button></div>
   </div>
@@ -268,7 +276,7 @@
 <datalist id="dl-materiales"></datalist>
 <datalist id="dl-codigos"></datalist>
 <datalist id="dl-unidades">
-  <option>Unidades</option><option>Pares</option><option>Metros</option><option>Conos</option>
+  <option>DCM</option><option>Unidades</option><option>Pares</option><option>Metros</option><option>Conos</option>
   <option>Kg</option><option>Gramos</option><option>Litros</option><option>Galones</option><option>Rollos</option>
   <option>Láminas</option><option>Pliegos</option><option>Pies²</option><option>Cajas</option><option>Paquetes</option>
 </datalist>
@@ -496,7 +504,15 @@ function pie(){
   const n = new Date();
   return `<div class="pie">HIGHER SAS · Documento de control interno de bodega · Generado ${n.toLocaleDateString('es-CO')} ${n.toLocaleTimeString('es-CO')}</div>`;
 }
-function imprimir(html, horizontal){
+// Nombre con el que se guarda el PDF: 18-12-2026 HGR PROVEEDOR (en salidas, el área de destino)
+const TITULO_APP = document.title;
+function nombreFormato(m){
+  const empresa = m.movimiento === 'SALIDA' ? m.destino : m.origen;
+  return (fechaCo(m.fecha).replace(/\//g,'-') + ' HGR ' + (empresa||'')).replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+}
+window.addEventListener('afterprint', () => { document.title = TITULO_APP; });
+function imprimir(html, horizontal, nombre){
+  document.title = nombre || TITULO_APP;
   $('print-page').textContent = horizontal ? '@media print{@page{size:letter landscape;margin:9mm}}' : '';
   $('print').innerHTML = html;
   const img = $('print').querySelector('img');
@@ -527,11 +543,11 @@ function imprimirFormato(m){
     <h4>3. Observaciones</h4><div class="obs">${esc(obs)}</div>
     <h4>4. Firmas</h4>
     <div class="firmas">
-      <div><b>ENTREGADO POR</b><span>Nombre / C.C.:</span> ${esc(m.entrega)}${m.ccEntrega?' · '+esc(m.ccEntrega):''}</div>
-      <div><b>RECIBIDO POR</b><span>Nombre / C.C.:</span> ${esc(m.recibe)}${m.ccRecibe?' · '+esc(m.ccRecibe):''}</div>
+      <div>${firmaDe(m.entrega)}<b>ENTREGADO POR</b><span>Nombre / C.C.:</span> ${esc(m.entrega)}${m.ccEntrega?' · '+esc(m.ccEntrega):''}</div>
+      <div>${firmaDe(m.recibe)}<b>RECIBIDO POR</b><span>Nombre / C.C.:</span> ${esc(m.recibe)}${m.ccRecibe?' · '+esc(m.ccRecibe):''}</div>
       <div><b>VO. BO. JEFE DE BODEGA</b><span>Nombre / C.C.:</span></div>
     </div>` + pie();
-  imprimir(html, false);
+  imprimir(html, false, nombreFormato(m));
 }
 
 function hoyCompilado(){ $('c-desde').value = hoy(); $('c-hasta').value = hoy(); generarCompilado(); }
@@ -577,16 +593,77 @@ async function generarCompilado(){
   finally{ b.disabled = false; b.textContent = 'Generar compilado'; }
 }
 
+/* ===== Firma ===== */
+let firmaTmp = '';
+function verFirma(d){ firmaTmp = d; $('a-firma-box').classList.toggle('hidden', !d); if(d) $('a-firma-img').src = d; else $('a-firma-img').removeAttribute('src'); }
+const cargarImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function girar90(img){
+  const c = document.createElement('canvas'); c.width = img.height; c.height = img.width;
+  const x = c.getContext('2d'); x.translate(0, c.height); x.rotate(-Math.PI/2); x.drawImage(img, 0, 0); return c;
+}
+async function girarFirma(){ if(firmaTmp) verFirma(girar90(await cargarImg(firmaTmp)).toDataURL('image/png')); }
+// Quita el fondo del papel (también sombras), recorta la firma y la deja horizontal
+async function cargarFirma(inp){
+  const f = inp.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f);
+  try{ verFirma(limpiarFirma(await cargarImg(url))); }
+  catch(e){ toast('No se pudo leer la firma. Use una foto más clara sobre papel blanco.', true); }
+  finally{ URL.revokeObjectURL(url); }
+}
+function limpiarFirma(img){
+  const k = Math.min(1, 1200/Math.max(img.width, img.height)), c = document.createElement('canvas');
+  const w = c.width = Math.round(img.width*k), h = c.height = Math.round(img.height*k), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0,0,w,h), p = d.data, g = new Float32Array(w*h), I = new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){ let s=0; for(let i=0;i<w;i++){ const q=y*w+i; g[q]=p[q*4]*.3+p[q*4+1]*.59+p[q*4+2]*.11; s+=g[q]; I[(y+1)*(w+1)+i+1]=I[y*(w+1)+i+1]+s; } }
+  const a = new Float32Array(w*h), R = 18;
+  for(let y=0;y<h;y++) for(let i=0;i<w;i++){
+    const x0=Math.max(0,i-R), x1=Math.min(w,i+R+1), y0=Math.max(0,y-R), y1=Math.min(h,y+R+1);
+    const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+    a[y*w+i] = Math.max(0, Math.min(1, (1-g[y*w+i]/(m||1)-.1)/.22));
+  }
+  // solo trazos grandes: descarta puntos y grano del papel
+  const v = new Uint8Array(w*h), ok = new Uint8Array(w*h), grupos = [];
+  for(let q0=0;q0<w*h;q0++){
+    if(v[q0] || a[q0]<.2) continue;
+    const pila=[q0]; v[q0]=1;
+    for(let n=0;n<pila.length;n++){ const q=pila[n], i=q%w, y=(q-i)/w;
+      for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const X=i+dx, Y=y+dy; if(X<0||Y<0||X>=w||Y>=h) continue;
+        const z=Y*w+X; if(!v[z] && a[z]>=.2){ v[z]=1; pila.push(z); } } }
+    grupos.push(pila);
+  }
+  const mayor = Math.max(0, ...grupos.map(u=>u.length));
+  if(mayor < 100) throw new Error('sin trazos');
+  let x0=w, x1=0, y0=h, y1=0;
+  grupos.filter(u=>u.length>mayor*.08).forEach(u=>u.forEach(q=>{ ok[q]=1; const i=q%w, y=(q-i)/w; x0=Math.min(x0,i); x1=Math.max(x1,i); y0=Math.min(y0,y); y1=Math.max(y1,y); }));
+  for(let q=0;q<w*h;q++){ p[q*4]=20; p[q*4+1]=35; p[q*4+2]=90; p[q*4+3]=ok[q]?Math.min(255,a[q]*330):0; }
+  x.putImageData(d,0,0);
+  let r = document.createElement('canvas'); r.width=x1-x0+1; r.height=y1-y0+1;
+  r.getContext('2d').drawImage(c, -x0, -y0);
+  if(r.height > r.width) r = girar90(r);
+  const e = Math.min(1, 700/r.width), z = document.createElement('canvas');
+  z.width = Math.round(r.width*e); z.height = Math.round(r.height*e);
+  z.getContext('2d').drawImage(r, 0, 0, z.width, z.height);
+  return z.toDataURL('image/png');
+}
+// La firma solo sale donde el nombre es el de Ajustes de este equipo
+function firmaDe(nombre){
+  const n = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+  const f = store.get('firma');
+  return f && n(nombre) && n(nombre) === n(store.get('nombre')) ? `<img src="${esc(f)}" alt="Firma">` : '';
+}
+
 /* ===== Ajustes y arranque ===== */
 function abrirAjustes(){
   $('a-url').value = urlApi(); $('a-url').disabled = !!URL_FIJA;
   $('a-clave').value = store.get('clave'); $('a-nombre').value = store.get('nombre'); $('a-cc').value = store.get('cc');
+  $('a-firma').value = ''; verFirma(store.get('firma'));
   $('m-ajustes').classList.remove('hidden');
 }
 function cerrar(id){ $(id).classList.add('hidden'); }
 async function guardarAjustes(){
   if(!URL_FIJA) store.set('url', $('a-url').value.trim());
-  store.set('clave', $('a-clave').value); store.set('nombre', $('a-nombre').value.trim()); store.set('cc', $('a-cc').value.trim());
+  store.set('clave', $('a-clave').value); store.set('nombre', $('a-nombre').value.trim()); store.set('cc', $('a-cc').value.trim()); store.set('firma', firmaTmp);
   $('s-entrega').value = ''; $('e-recibe').value = ''; valoresPorDefecto();
   cerrar('m-ajustes'); await cargarCatalogos();
 }
